@@ -1,0 +1,62 @@
+suite: rspamd httproute tests
+templates:
+  - httproute-rspamd.yaml
+chart:
+  version: 0.1.0
+  appVersion: 0.1.0
+values:
+  - ../values.yaml
+tests:
+  - it: is not rendered by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: routes to the rspamd port on the internal service
+    set:
+      rspamd.httpRoute.enabled: true
+      rspamd.httpRoute.parentRefs:
+        - name: gateway
+          namespace: gateway-system
+          sectionName: https
+      rspamd.httpRoute.hostnames:
+        - rspamd.example.com
+    asserts:
+      - isKind:
+          of: HTTPRoute
+      - matchRegex:
+          path: metadata.name
+          pattern: -docker-mailserver-rspamd$
+      - equal:
+          path: spec.parentRefs[0].name
+          value: gateway
+      - equal:
+          path: spec.hostnames
+          value:
+            - rspamd.example.com
+      - equal:
+          path: spec.rules[0].matches[0].path.value
+          value: /
+      - matchRegex:
+          path: spec.rules[0].backendRefs[0].name
+          pattern: -docker-mailserver-internal$
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 11334
+
+  - it: is not rendered when rspamd is disabled
+    set:
+      deployment.env.ENABLE_RSPAMD: 0
+      rspamd.httpRoute.enabled: true
+      rspamd.httpRoute.parentRefs:
+        - name: gateway
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: requires parentRefs
+    set:
+      rspamd.httpRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: rspamd.httpRoute.parentRefs is required
