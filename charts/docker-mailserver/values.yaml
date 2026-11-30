@@ -455,6 +455,18 @@ rspamd:
     tls:
       enabled: false
       secret:
+  httpRoute:
+    enabled: false
+    annotations: {}
+    labels: {}
+    # Gateways (or listeners) to attach to, for example:
+    #   - name: gateway
+    #     namespace: gateway-system
+    #     sectionName: https
+    parentRefs: []
+    hostnames: []
+    #  - rspamd.example.com
+    path: /
 
 dovecot:
   # Full text search using Dovecot's flatcurve plugin. See

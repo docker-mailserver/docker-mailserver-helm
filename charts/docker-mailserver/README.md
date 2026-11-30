@@ -251,9 +251,22 @@ If you do not enable the PROXY protocol and your mail server is not exposed usin
 
 ### Rspamd web interface and metrics
 
-The Rspamd web interface (port 11334) and the metrics exporter (`monitoring.service.port`, 9102 by default) are not on the main Service. They are on a separate ClusterIP Service named `<fullname>-internal`, so a main Service of type `LoadBalancer` or `NodePort` never publishes them outside the cluster. The Rspamd ingress (`rspamd.ingress`) and the ServiceMonitor (`metrics.serviceMonitor`) use the internal Service, and it carries the `prometheus.io/*` annotations. `service.labels`, `service.ipFamilyPolicy` and `service.ipFamilies` apply to both Services.
+The Rspamd web interface (port 11334) and the metrics exporter (`monitoring.service.port`, 9102 by default) are not on the main Service. They are on a separate ClusterIP Service named `<fullname>-internal`, so a main Service of type `LoadBalancer` or `NodePort` never publishes them outside the cluster. The Rspamd ingress (`rspamd.ingress`), the Rspamd HTTPRoute (`rspamd.httpRoute`) and the ServiceMonitor (`metrics.serviceMonitor`) use the internal Service, and it carries the `prometheus.io/*` annotations. `service.labels`, `service.ipFamilyPolicy` and `service.ipFamilies` apply to both Services.
 
 If you reached the Rspamd web interface or scraped the metrics through the main Service before (a port-forward, an annotation-based scrape, or an external address), use `<fullname>-internal` instead.
+
+To expose the web interface through the [Gateway API](https://gateway-api.sigs.k8s.io/) instead of an ingress, enable `rspamd.httpRoute` and set `rspamd.httpRoute.parentRefs` to your Gateway:
+
+```yaml
+rspamd:
+  httpRoute:
+    enabled: true
+    parentRefs:
+      - name: gateway
+        namespace: gateway-system
+    hostnames:
+      - rspamd.example.com
+```
 
 ## Persistence
 

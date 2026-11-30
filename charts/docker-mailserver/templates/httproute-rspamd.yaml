@@ -1,0 +1,36 @@
+{{- if and (.Values.deployment.env.ENABLE_RSPAMD) (.Values.rspamd.httpRoute.enabled) -}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  labels:
+    app.kubernetes.io/name: {{ template "dockermailserver.fullname" . }}
+    chart: "{{ .Chart.Name }}-{{ .Chart.Version }}"
+    heritage: "{{ .Release.Service }}"
+    release: "{{ .Release.Name }}"
+{{- with .Values.rspamd.httpRoute.labels }}
+{{ toYaml . | indent 4 }}
+{{- end }}
+  name: {{ template "dockermailserver.fullname" . }}-rspamd
+{{- with .Values.rspamd.httpRoute.annotations }}
+  annotations:
+{{ toYaml . | indent 4 }}
+{{- end }}
+spec:
+  parentRefs:
+{{- if not .Values.rspamd.httpRoute.parentRefs }}
+{{- fail "rspamd.httpRoute.parentRefs is required" }}
+{{- end }}
+{{ toYaml .Values.rspamd.httpRoute.parentRefs | indent 4 }}
+{{- with .Values.rspamd.httpRoute.hostnames }}
+  hostnames:
+{{ toYaml . | indent 4 }}
+{{- end }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ .Values.rspamd.httpRoute.path }}
+      backendRefs:
+        - name: {{ template "dockermailserver.fullname" . }}-internal
+          port: 11334
+{{- end }}
