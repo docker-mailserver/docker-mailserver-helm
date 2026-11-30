@@ -3,6 +3,32 @@ entries:
   docker-mailserver:
   - annotations:
       artifacthub.io/changes: |
+        - Add rspamd.httpRoute, a Gateway API HTTPRoute for the Rspamd web interface
+    apiVersion: v2
+    appVersion: 17.0.0
+    created: "2026-11-30T01:26:39.685211174Z"
+    description: A fullstack but simple mailserver (smtp, imap, antispam, antivirus,
+      ssl...) using Docker.
+    digest: 497995f9619d537df575298674b23742fb282c6de98ee38832c19d56cd5b5f5a
+    home: https://github.com/docker-mailserver/docker-mailserver-helm
+    icon: https://avatars.githubusercontent.com/u/76868633?s=400&v=4
+    keywords:
+    - mailserver
+    - postfix
+    - dovecot
+    - amavis
+    - imap
+    maintainers:
+    - email: davidy@funkypenguin.co.nz
+      name: funkypenguin
+    name: docker-mailserver
+    sources:
+    - https://github.com/docker-mailserver/docker-mailserver-helm
+    urls:
+    - https://github.com/docker-mailserver/docker-mailserver-helm/releases/download/docker-mailserver-7.2.0/docker-mailserver-7.2.0.tgz
+    version: 7.2.0
+  - annotations:
+      artifacthub.io/changes: |
         - The Rspamd web interface and metrics are served on a ClusterIP Service, <fullname>-internal, instead of the main Service
         - Add image.pullSecrets for pulling from private registries
     apiVersion: v2
@@ -1782,4 +1808,4 @@ entries:
     urls:
     - https://github.com/funkypenguin/helm-docker-mailserver/releases/download/docker-mailserver-0.2.2-dev1/docker-mailserver-0.2.2-dev1.tgz
     version: 0.2.2-dev1
-generated: "2026-11-24T08:38:42.683817611Z"
+generated: "2026-11-30T01:26:39.685544527Z"
