@@ -7,17 +7,6 @@ chart:
 values:
   - ../values.yaml
 tests:
-  - it: should configure imaps port 10993 if proxyProtocol enabled
-    set:
-      proxyProtocol.enabled: true
-    documentIndex: 0
-    asserts:
-      - isKind:
-          of: ConfigMap
-      - matchRegex:
-          path: data["dovecot.cf"]
-          pattern: "10993"
-
   - it: manifest should match snapshot
     set:
       proxyProtocol:

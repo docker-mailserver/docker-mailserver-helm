@@ -1,3 +1,8 @@
+{{- range $old, $hint := dict "PERMIT_DOCKER" "use DMS_TRUSTED_NETWORKS instead (none => none, container => host, host or connected-networks => subnet, network => the CIDR ranges to trust)" "TLS_LEVEL" "use DMS_TLS_LEVEL instead" "NETWORK_INTERFACE" "it has been removed" }}
+{{- if get $.Values.deployment.env $old }}
+{{- fail (printf "deployment.env.%s is no longer supported since docker-mailserver v18: %s" $old $hint) }}
+{{- end }}
+{{- end }}
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"
@@ -112,6 +117,13 @@ spec:
             {{- end }}
           {{- end }}
 
+          {{- if .Values.proxyProtocol.enabled }}
+          - name: PROXY_PROTOCOL_TRUSTED_NETWORKS
+            value: {{ required "proxyProtocol.trustedNetworks is required when proxyProtocol.enabled is true" .Values.proxyProtocol.trustedNetworks | quote }}
+          - name: PROXY_PROTOCOL_FIREWALL
+            value: {{ if .Values.proxyProtocol.firewall }}"1"{{ else }}"0"{{ end }}
+          {{- end }}
+
           {{- if .Values.certificate }}
           - name: SSL_TYPE
             value: manual
@@ -136,7 +148,7 @@ spec:
 {{ toYaml .Values.deployment.resizePolicy | indent 12 }}
           {{- end }}
           securityContext:
-            {{- if eq .Values.deployment.env.ENABLE_FAIL2BAN 1.0 }}
+            {{- if or (eq .Values.deployment.env.ENABLE_FAIL2BAN 1.0) (and .Values.proxyProtocol.enabled .Values.proxyProtocol.firewall) }}
             capabilities:
               add:
                 - "NET_ADMIN"

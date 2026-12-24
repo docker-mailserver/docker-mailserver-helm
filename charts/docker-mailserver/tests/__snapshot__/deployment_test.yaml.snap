@@ -33,6 +33,10 @@ manifest should match snapshot:
                   value: null
                 - name: DEFAULT_RELAY_HOST
                   value: null
+                - name: DMS_TLS_LEVEL
+                  value: null
+                - name: DMS_TRUSTED_NETWORKS
+                  value: none
                 - name: DMS_VMAIL_GID
                   value: null
                 - name: DMS_VMAIL_UID
@@ -76,12 +80,14 @@ manifest should match snapshot:
                 - name: ENABLE_POSTGREY
                   value: "0"
                 - name: ENABLE_QUOTAS
-                  value: "1"
+                  value: null
                 - name: ENABLE_RSPAMD
                   value: "1"
                 - name: ENABLE_RSPAMD_VALKEY
-                  value: "1"
+                  value: null
                 - name: ENABLE_SASLAUTHD
+                  value: "0"
+                - name: ENABLE_SHARED_MAILBOXES
                   value: "0"
                 - name: ENABLE_SPAMASSASSIN
                   value: "0"
@@ -125,12 +131,8 @@ manifest should match snapshot:
                   value: "0"
                 - name: MOVE_SPAM_TO_JUNK
                   value: "1"
-                - name: NETWORK_INTERFACE
-                  value: null
                 - name: OVERRIDE_HOSTNAME
                   value: mail.example.com
-                - name: PERMIT_DOCKER
-                  value: none
                 - name: PFLOGSUMM_RECIPIENT
                   value: null
                 - name: PFLOGSUMM_SENDER
@@ -180,6 +182,8 @@ manifest should match snapshot:
                 - name: REPORT_SENDER
                   value: null
                 - name: RSPAMD_CHECK_AUTHENTICATED
+                  value: "0"
+                - name: RSPAMD_DMARC_REPORTS
                   value: "0"
                 - name: RSPAMD_GREYLISTING
                   value: "0"
@@ -241,14 +245,16 @@ manifest should match snapshot:
                   value: null
                 - name: SUPERVISOR_LOGLEVEL
                   value: null
-                - name: TLS_LEVEL
-                  value: null
                 - name: TZ
                   value: null
                 - name: UPDATE_CHECK_INTERVAL
                   value: 1d
                 - name: VIRUSMAILS_DELETE_DELAY
                   value: null
+                - name: PROXY_PROTOCOL_TRUSTED_NETWORKS
+                  value: 10.0.0.0/8 192.168.0.0/16 172.16.0.0/12
+                - name: PROXY_PROTOCOL_FIREWALL
+                  value: "0"
               image: mailserver/docker-mailserver:0.1.0
               imagePullPolicy: IfNotPresent
               livenessProbe:

@@ -19,6 +19,7 @@
   - [Backing Storage](#backing-storage)
     - [Generic / All](#generic--all)
     - [NFS](#nfs)
+- [Upgrading to Version 8](#upgrading-to-version-8)
 - [Upgrading to Version 7](#upgrading-to-version-7)
 - [Upgrading to Version 6](#upgrading-to-version-6)
 - [Upgrading to Version 5](#upgrading-to-version-5)
@@ -172,7 +173,7 @@ In addition to the configuration files generated above, the `values.yaml` file c
 
 Included in the knobs are **many** environment variables which allow you to customize the behaviour of `docker-mailserver`. These environment variables are documented in the `docker-mailserver's` [configuration](https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/) page. Note that `docker-mailserver` expects any true/false values to be set as numbers (1/0) rather than boolean values (true/false).
 
-By default, the Chart enables `rspamd` and disables `opendkim`, `dmarc`, `policyd-spf` and `clamav`. This is the setup [recommended](https://docker-mailserver.github.io/docker-mailserver/latest/config/best-practices/dkim_dmarc_spf/) by the `docker-mailserver` project.
+By default, the Chart enables `rspamd` and disables `amavis`, `opendkim`, `opendmarc`, `policyd-spf` and `clamav`. Since docker-mailserver 18 these are the defaults of the image too, and it is the setup [recommended](https://docker-mailserver.github.io/docker-mailserver/latest/config/best-practices/dkim_dmarc_spf/) by the `docker-mailserver` project.
 
 Once you have created your own values.yaml files, then redeploy the chart like this:
 
@@ -215,13 +216,14 @@ This can get a bit complicated, as explained in the `docker-mailserver` [documen
 
 One approach to preserving the client IP address is to [use the PROXY protocol][dms-docs::k8s::proxy-protocol].
 
-The Helm chart supports the use of the proxy protocol via the `proxyProtocol` key. By default `proxyProtocol.enable` is true, and `trustedNetworks` is set to the private IP network ranges, as are typically used inside a cluster.
+The Helm chart supports the use of the proxy protocol via the `proxyProtocol` key. Since 8.0.0 `proxyProtocol.enabled` is `false` by default, as in docker-mailserver itself; before that it was `true`. Set it to `true` to opt in, and keep `trustedNetworks` as narrow as possible; the default covers the private IP network ranges typically used inside a cluster. The chart passes `trustedNetworks` to docker-mailserver as [`PROXY_PROTOCOL_TRUSTED_NETWORKS`](https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#proxy_protocol_trusted_networks), which opens the PROXY protocol ports.
 
 ```yaml
 proxyProtocol:
   enabled: true
   # List of sources (in CIDR format, space-separated) to permit PROXY protocol from
   trustedNetworks: "10.0.0.0/8 192.168.0.0/16 172.16.0.0/12"
+  firewall: true
 ```
 
 Additionally, you will need to enable `proxyProtocol` for your loadbalancer.
@@ -229,7 +231,9 @@ Additionally, you will need to enable `proxyProtocol` for your loadbalancer.
 - If you are using k3s then this is [currently impossible][k3s-klipperlb-pp] with the default components.
 
 For security, you should narrow `trustedNetworks` to the actual range of IP addresses used by your ingress controller pods, and be certain to exclude any IP ranges gatewayed from IPv6 to v4 or vice versa.
-Also note that any compromised container in the cluster could use the PROXY protocol to evade some security measures, so set a `NetworkPolicy` that only allows the appropriate pods to connect to the DMS pod.
+Also note that any compromised container in the cluster could use the PROXY protocol to evade some security measures, so set a `NetworkPolicy` that only allows the appropriate pods to connect to the DMS pod. This matters most for the Postfix ports 12525, 10587 and 10465, because Postfix cannot limit who sends a PROXY header. They land in the same Service as port 25, so with `service.type: LoadBalancer` or `NodePort` anyone who can reach that Service can send a forged header: the sender picks the IP address the spam checks see, and with `DMS_TRUSTED_NETWORKS` set to anything but `none` port 12525 becomes an open relay for them.
+
+Set `proxyProtocol.firewall` to `true`, so docker-mailserver drops other sources on those three ports with `nftables`. This needs the `NET_ADMIN` capability. Note that the firewall matches the source address as the pod sees it, which is the address after NAT. For a `LoadBalancer` service this chart sets `externalTrafficPolicy: Local`, which keeps the client address; a `NodePort` service gets `Cluster`, where the address is usually a node address and therefore inside `trustedNetworks`, so the firewall does not help there. Set `externalTrafficPolicy: Local` in that case, or use a `NetworkPolicy`, or keep the PROXY ports off.
 
 Enabling the PROXY protocol will create an additional port for each protocol (by adding 10,000 to the standard port value) that is configured to understand the PROXY protocol. Thus:
 
@@ -242,11 +246,12 @@ Enabling the PROXY protocol will create an additional port for each protocol (by
 | imaps       | 993          | 10993               |
 | pop3        | 110          | 10110               |
 | pop3s       | 995          | 10995               |
+| managesieve | 4190         | 14190               |
 
 If you do not enable the PROXY protocol and your mail server is not exposed using a load-balancer service with an external traffic policy in "Local" mode, then all incoming mail traffic will look like it comes from a local Kubernetes cluster IP.
 
 [dms-docs::k8s::network-config]: https://docker-mailserver.github.io/docker-mailserver/latest/config/advanced/kubernetes/#exposing-your-mail-server-to-the-outside-world
-[dms-docs::k8s::proxy-protocol]: https://docker-mailserver.github.io/docker-mailserver/latest/config/advanced/kubernetes/#proxy-port-to-service-via-proxy-protocol
+[dms-docs::k8s::proxy-protocol]: https://docker-mailserver.github.io/docker-mailserver/latest/config/advanced/kubernetes/#using-the-proxy-protocol
 [k3s-klipperlb-pp]: https://github.com/docker-mailserver/docker-mailserver-helm/issues/176#issuecomment-3097915161
 
 ### Rspamd web interface and metrics
@@ -281,9 +286,9 @@ Therefore the chart requests four PersistentVolumeClaims under the `persistent_v
 
 | PVC Name    |  Default Size  | Mount            |  Description                         |
 | ----------  | ------- | ----------------------- | -------------------------------------|
-| mail-config |   1Mi   | /tmp/docker-mailserver  | Stores generated [configuration](https://docker-mailserver.github.io/docker-mailserver/latest/faq/#what-about-the-docker-datadmsconfig-directory) files |
+| mail-config |   1Mi   | /tmp/docker-mailserver  | Stores generated [configuration](https://docker-mailserver.github.io/docker-mailserver/latest/config/advanced/optional-config/#volumes-config) files |
 | mail-data   |   10Gi  | /var/mail               | Stores emails                        |
-| mail-state  |   1Gi   | /var/mail-state         | Stores [state](https://docker-mailserver.github.io/docker-mailserver/latest/faq/#what-about-the-docker-datadmsmail-state-directory) for mail services       |
+| mail-state  |   1Gi   | /var/mail-state         | Stores [state](https://docker-mailserver.github.io/docker-mailserver/latest/config/advanced/optional-config/#volumes-state) for mail services       |
 | mail-log    |   1Gi   | /var/log/mail           | Stores log files                     |
 
 The PVCs are mounted to `volumeMounts` via the `persistence` key. Each `volumeMount` must specify a volume name and mount path. It is also possbile to set a subpath via the `subPath` key.
@@ -317,6 +322,32 @@ The reason `no_root_squash` is currently required is due to how DMS does initial
 DMS utilizes neither group-only chown as nfsnobody/root, fsGroup applied to all persistence-needing users, nor permissive directory structures during initialization. This prevents any NFS-friendly method of creating directory structures owned by varying users.
 
 Quirks from the generic section also apply to NFS-backed PersistentVolumes.
+
+## Upgrading to Version 8
+Version 8.0 upgrades docker-mailserver to version 18, which contains many breaking changes. Read the [docker-mailserver v18 changelog](https://github.com/docker-mailserver/docker-mailserver/blob/master/CHANGELOG.md) before upgrading, and back up your volumes.
+
+Go through this list and change your values **before** you upgrade. Do not upgrade with `--reuse-values`: it keeps the settings this list asks you to remove.
+
+1. **Rename `PERMIT_DOCKER` to `DMS_TRUSTED_NETWORKS`** in `deployment.env`. The Chart now refuses to render while the old name is set, so that it cannot be ignored silently. The values changed as well:
+
+   | `PERMIT_DOCKER` | `DMS_TRUSTED_NETWORKS` |
+   | --- | --- |
+   | `none` | `none` (default) |
+   | `container` | `host` |
+   | `host`, `connected-networks` | `subnet` |
+   | `network` | the CIDR range(s) of your pod network |
+
+2. **Rename `TLS_LEVEL` to `DMS_TLS_LEVEL`.** Without it, `modern` applies, also if you used `intermediate` before.
+3. **Remove `NETWORK_INTERFACE`.** It no longer exists.
+4. **Set `proxyProtocol.enabled: true` if you use the PROXY protocol.** It is now off by default, as in docker-mailserver itself, because the Postfix PROXY ports share the Service with port 25 and accept a header from anyone who reaches it (see [Ports](#ports)). Also **remove the PROXY protocol settings you copied from the Chart**: docker-mailserver provides these ports itself now, so the Chart no longer generates `dovecot.cf` or `user-patches.sh` for them, and the port numbers are unchanged. A leftover copy of the former content defines the same ports twice and Dovecot fails to start. When you enable them, also set `proxyProtocol.firewall: true` (it adds the `NET_ADMIN` capability) or restrict the ports with a `NetworkPolicy`.
+5. **If you use the legacy anti-spam services**, set each of them explicitly: `ENABLE_RSPAMD: 0`, and `1` for those you use of `ENABLE_AMAVIS`, `ENABLE_OPENDKIM`, `ENABLE_OPENDMARC`, `ENABLE_POLICYD_SPF` and `ENABLE_SPAMASSASSIN`. SpamAssassin now needs `ENABLE_AMAVIS: 1`. If your values also pin `ENABLE_RSPAMD_VALKEY: 1`, remove it: with Rspamd off, that combination stops the container at startup. There is nothing to do if you kept the Chart's defaults.
+6. **If you use LDAP and want mailbox quotas, set `ENABLE_QUOTAS: 1`.** The Chart no longer sets it, because in docker-mailserver 18 it also applies to LDAP, where it had no effect before.
+7. **Migrate custom Dovecot files.** docker-mailserver ships its own Dovecot configuration, and most files in `/etc/dovecot/conf.d/` no longer exist. If you replace one of them through `configMaps`, `secrets` or `deployment.extraVolumeMounts`, keep only the settings you actually change, in `dovecot.cf` or in a file of your own such as `conf.d/99-custom.conf`. A full copy of an old file can fail on its `!include` lines, or silently override what the startup set: an old `10-ssl.conf` replaces your certificate with the self-signed placeholder.
+8. **Check `user-patches.sh` and other mounted scripts.** The mail user `docker` is now called `vmail` with the same UID and GID, and the internal scripts moved from `/usr/local/bin/` to `/usr/local/lib/dms/`.
+9. **Check who relies on being on a private network.** Rspamd now treats only loopback and the clients in `DMS_TRUSTED_NETWORKS` as local, so mail from other pods, or arriving with a cluster address as its source, is no longer exempt from checks such as SPF, DMARC and greylisting. Make sure docker-mailserver sees the real client address (see [Ports](#ports)). Do not add your pod network to `DMS_TRUSTED_NETWORKS` to work around it: that also grants relay.
+10. **Set `POSTMASTER_ADDRESS` to an address that receives mail.** Mail for `postmaster`, `amavis` and `clamav` now goes there.
+
+The pod also stops when a service exits right after starting, instead of running on half-configured as before. If it does not become ready after the upgrade, read its log for the service that failed.
 
 ## Upgrading to Version 7
 Version 7.0 upgrades docker-mailserver to version 17. Read the [docker-mailserver v17 changelog](https://github.com/docker-mailserver/docker-mailserver/blob/master/CHANGELOG.md#v1700) before upgrading.
@@ -353,8 +384,6 @@ docker run --rm --entrypoint doveconf \
   -v ./my.conf:/etc/dovecot/conf.d/99-my.conf:ro \
   mailserver/docker-mailserver:16.0.1 -n
 ```
-
-The `dovecot.cf` file the chart generates for PROXY protocol support works with both versions.
 
 ### Full Text Search
 
