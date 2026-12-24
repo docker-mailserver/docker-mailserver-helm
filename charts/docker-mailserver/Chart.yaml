@@ -22,6 +22,7 @@ annotations:
     - Breaking : Upgrade to docker-mailserver 18, which has many breaking changes of its own
     - Breaking : Rename PERMIT_DOCKER to DMS_TRUSTED_NETWORKS and TLS_LEVEL to DMS_TLS_LEVEL, and drop NETWORK_INTERFACE
     - Breaking : Take the PROXY protocol ports from docker-mailserver instead of generating dovecot.cf and user-patches.sh
+    - Breaking : Make proxyProtocol.enabled opt-in, so the Postfix PROXY ports are not published by default
     - Breaking : Let ENABLE_RSPAMD_VALKEY follow ENABLE_RSPAMD, so the legacy anti-spam stack starts again
     - Breaking : Leave ENABLE_QUOTAS empty, so LDAP installations do not get quotas without asking
     - Add ENABLE_SHARED_MAILBOXES and RSPAMD_DMARC_REPORTS, both off

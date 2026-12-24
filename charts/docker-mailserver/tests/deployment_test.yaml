@@ -32,6 +32,9 @@ tests:
           value: another-folder
 
   - it: manifest should match snapshot
+    set:
+      proxyProtocol:
+        enabled: true
     asserts:
       - matchSnapshot: { }
   - it: renders no imagePullSecrets by default
@@ -49,7 +52,9 @@ tests:
           value:
             - name: registry-credentials
 
-  - it: enables the PROXY protocol ports of docker-mailserver by default
+  - it: sets the PROXY protocol variables when enabled
+    set:
+      proxyProtocol.enabled: true
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -62,9 +67,7 @@ tests:
             name: PROXY_PROTOCOL_FIREWALL
             value: "0"
 
-  - it: sets no PROXY protocol variables when disabled
-    set:
-      proxyProtocol.enabled: false
+  - it: sets no PROXY protocol variables by default
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env
@@ -74,6 +77,7 @@ tests:
 
   - it: adds NET_ADMIN for the PROXY protocol firewall
     set:
+      proxyProtocol.enabled: true
       proxyProtocol.firewall: true
     asserts:
       - contains:
@@ -110,10 +114,29 @@ tests:
       - failedTemplate:
           errorPattern: DMS_TRUSTED_NETWORKS
 
+  - it: fails on the renamed TLS_LEVEL
+    set:
+      deployment.env.TLS_LEVEL: intermediate
+    asserts:
+      - failedTemplate:
+          errorPattern: DMS_TLS_LEVEL
+
+  - it: fails on the removed NETWORK_INTERFACE
+    set:
+      deployment.env.NETWORK_INTERFACE: eth0
+    asserts:
+      - failedTemplate:
+          errorPattern: it has been removed
+
   - it: lets the internal Valkey follow Rspamd
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
-          any: true
           content:
             name: ENABLE_RSPAMD_VALKEY
+            value: null
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ENABLE_RSPAMD_VALKEY
+            value: "1"

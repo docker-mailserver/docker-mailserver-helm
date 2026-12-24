@@ -351,7 +351,7 @@ service:
 # Note this is a dictionary and not a list so individual keys can be overridden by --set or --value helm parameters
 persistent_volume_claims:
   # Stores generated configuration files
-  # https://docker-mailserver.github.io/docker-mailserver/edge/faq/#what-about-the-docker-datadmsconfig-directory
+  # https://docker-mailserver.github.io/docker-mailserver/edge/config/advanced/optional-config/#volumes-config
   mail-config:
     enabled: true
     existingClaim: ""
@@ -374,7 +374,7 @@ persistent_volume_claims:
     selector: {}
 
   # Stores state for Postfix, Dovecot, Fail2Ban, Amavis, PostGrey, ClamAV, SpamAssassin, Rspamd & Valkey
-  # https://docker-mailserver.github.io/docker-mailserver/edge/faq/#what-about-the-docker-datadmsmail-state-directory
+  # https://docker-mailserver.github.io/docker-mailserver/edge/config/advanced/optional-config/#volumes-state
   mail-state:
     enabled: true
     existingClaim: ""
@@ -398,7 +398,7 @@ persistent_volume_claims:
 
 persistence:
   # Stores generated configuration files
-  # https://docker-mailserver.github.io/docker-mailserver/edge/faq/#what-about-the-docker-datadmsconfig-directory
+  # https://docker-mailserver.github.io/docker-mailserver/edge/config/advanced/optional-config/#volumes-config
   mail-config:
     volumeName: mail-config
     mountPath: /tmp/docker-mailserver
@@ -411,7 +411,7 @@ persistence:
     subPath:
 
   # Stores state for Postfix, Dovecot, Fail2Ban, Amavis, PostGrey, ClamAV, SpamAssassin, Rspamd & Valkey
-  # https://docker-mailserver.github.io/docker-mailserver/edge/faq/#what-about-the-docker-datadmsmail-state-directory
+  # https://docker-mailserver.github.io/docker-mailserver/edge/config/advanced/optional-config/#volumes-state
   mail-state:
     volumeName: mail-state
     mountPath: /var/mail-state
@@ -493,7 +493,9 @@ dovecot:
 
 proxyProtocol:
   # Sets PROXY_PROTOCOL_TRUSTED_NETWORKS, which makes docker-mailserver open extra ports that require PROXY protocol.
-  enabled: true
+  # Opt-in since 8.0.0: the Postfix ports 12525, 10587 and 10465 accept a PROXY header from anyone who reaches the
+  # Service, so only enable them together with `firewall: true` or a NetworkPolicy. See the README.
+  enabled: false
   # List of sources (in CIDR format, space-separated) to permit PROXY protocol from
   trustedNetworks: "10.0.0.0/8 192.168.0.0/16 172.16.0.0/12"
   # Let docker-mailserver drop other sources on the Postfix PROXY ports (12525, 10587, 10465) with nftables.
