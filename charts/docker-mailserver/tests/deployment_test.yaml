@@ -48,3 +48,72 @@ tests:
           path: spec.template.spec.imagePullSecrets
           value:
             - name: registry-credentials
+
+  - it: enables the PROXY protocol ports of docker-mailserver by default
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_PROTOCOL_TRUSTED_NETWORKS
+            value: "10.0.0.0/8 192.168.0.0/16 172.16.0.0/12"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_PROTOCOL_FIREWALL
+            value: "0"
+
+  - it: sets no PROXY protocol variables when disabled
+    set:
+      proxyProtocol.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: PROXY_PROTOCOL_TRUSTED_NETWORKS
+
+  - it: adds NET_ADMIN for the PROXY protocol firewall
+    set:
+      proxyProtocol.firewall: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.add
+          content: NET_ADMIN
+
+  - it: passes the variable names of docker-mailserver v18
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DMS_TRUSTED_NETWORKS
+            value: "none"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: DMS_TLS_LEVEL
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: PERMIT_DOCKER
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: NETWORK_INTERFACE
+
+  - it: fails on a variable that docker-mailserver v18 no longer accepts
+    set:
+      deployment.env.PERMIT_DOCKER: host
+    asserts:
+      - failedTemplate:
+          errorPattern: DMS_TRUSTED_NETWORKS
+
+  - it: lets the internal Valkey follow Rspamd
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: ENABLE_RSPAMD_VALKEY
