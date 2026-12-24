@@ -122,3 +122,59 @@ tests:
       - equal:
           path: spec.selector.matchLabels["app.kubernetes.io/component"]
           value: internal
+
+  - it: fails when the PROXY ports would be published without the firewall
+    template: service.yaml
+    set:
+      proxyProtocol.enabled: true
+      service.type: LoadBalancer
+    asserts:
+      - failedTemplate:
+          errorPattern: proxyProtocol.allowUnprotectedPorts
+
+  - it: fails the same way for a NodePort service
+    template: service.yaml
+    set:
+      proxyProtocol.enabled: true
+      service.type: NodePort
+    asserts:
+      - failedTemplate:
+          errorPattern: "12525"
+
+  - it: renders with the PROXY ports published when the firewall is on
+    template: service.yaml
+    set:
+      proxyProtocol.enabled: true
+      proxyProtocol.firewall: true
+      service.type: LoadBalancer
+    asserts:
+      - contains:
+          path: spec.ports
+          any: true
+          content:
+            name: smtp-proxy
+
+  - it: renders when the exposure is accepted explicitly
+    template: service.yaml
+    set:
+      proxyProtocol.enabled: true
+      proxyProtocol.allowUnprotectedPorts: true
+      service.type: LoadBalancer
+    asserts:
+      - contains:
+          path: spec.ports
+          any: true
+          content:
+            name: smtp-proxy
+
+  - it: does not fail for a ClusterIP service
+    template: service.yaml
+    set:
+      proxyProtocol.enabled: true
+      service.type: ClusterIP
+    asserts:
+      - contains:
+          path: spec.ports
+          any: true
+          content:
+            name: smtp-proxy
