@@ -3,6 +3,40 @@ entries:
   docker-mailserver:
   - annotations:
       artifacthub.io/changes: |
+        - Breaking : Upgrade to docker-mailserver 18, which has many breaking changes of its own
+        - Breaking : Rename PERMIT_DOCKER to DMS_TRUSTED_NETWORKS and TLS_LEVEL to DMS_TLS_LEVEL, and drop NETWORK_INTERFACE
+        - Breaking : Take the PROXY protocol ports from docker-mailserver instead of generating dovecot.cf and user-patches.sh
+        - Breaking : Make proxyProtocol.enabled opt-in, so the Postfix PROXY ports are not published by default
+        - Breaking : Let ENABLE_RSPAMD_VALKEY follow ENABLE_RSPAMD, so the legacy anti-spam stack starts again
+        - Breaking : Leave ENABLE_QUOTAS empty, so LDAP installations do not get quotas without asking
+        - Add ENABLE_SHARED_MAILBOXES and RSPAMD_DMARC_REPORTS, both off
+        - Fix the ManageSieve PROXY protocol port, which never spoke the protocol
+        - Ship docker-mailserver 18.0.1, which fixes GHSA-76rr-9x6c-23x6
+    apiVersion: v2
+    appVersion: 18.0.1
+    created: "2026-12-24T22:10:05.45112736Z"
+    description: A fullstack but simple mailserver (smtp, imap, antispam, antivirus,
+      ssl...) using Docker.
+    digest: b0f284b0097de555805d3c4ef86ac129efb1c26ff6242fa1e0c51f0b119fdac7
+    home: https://github.com/docker-mailserver/docker-mailserver-helm
+    icon: https://avatars.githubusercontent.com/u/76868633?s=400&v=4
+    keywords:
+    - mailserver
+    - postfix
+    - dovecot
+    - amavis
+    - imap
+    maintainers:
+    - email: davidy@funkypenguin.co.nz
+      name: funkypenguin
+    name: docker-mailserver
+    sources:
+    - https://github.com/docker-mailserver/docker-mailserver-helm
+    urls:
+    - https://github.com/docker-mailserver/docker-mailserver-helm/releases/download/docker-mailserver-8.0.0/docker-mailserver-8.0.0.tgz
+    version: 8.0.0
+  - annotations:
+      artifacthub.io/changes: |
         - Add rspamd.httpRoute, a Gateway API HTTPRoute for the Rspamd web interface
     apiVersion: v2
     appVersion: 17.0.0
@@ -1808,4 +1842,4 @@ entries:
     urls:
     - https://github.com/funkypenguin/helm-docker-mailserver/releases/download/docker-mailserver-0.2.2-dev1/docker-mailserver-0.2.2-dev1.tgz
     version: 0.2.2-dev1
-generated: "2026-11-30T01:26:39.685544527Z"
+generated: "2026-12-24T22:10:05.451329788Z"
