@@ -501,10 +501,6 @@ proxyProtocol:
   # Let docker-mailserver drop other sources on the Postfix PROXY ports (12525, 10587, 10465) with nftables.
   # This adds the NET_ADMIN capability. When false, restrict those ports with a NetworkPolicy.
   firewall: false
-  # Publishing the Postfix PROXY ports through a LoadBalancer or NodePort Service without the firewall lets
-  # anyone who reaches the Service forge a PROXY header, so rendering fails. Set this to true to accept that,
-  # for example when a NetworkPolicy already restricts those ports.
-  allowUnprotectedPorts: false
 
 # when metrics is enabled, we mount subpath log from pvc into /var/log/mail
 metrics:

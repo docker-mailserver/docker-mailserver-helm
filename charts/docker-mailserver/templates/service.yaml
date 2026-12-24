@@ -1,6 +1,3 @@
-{{- if and .Values.proxyProtocol.enabled (not .Values.proxyProtocol.firewall) (not .Values.proxyProtocol.allowUnprotectedPorts) (has .Values.service.type (list "LoadBalancer" "NodePort")) }}
-{{- fail (printf "service.type %s publishes the Postfix PROXY ports 12525, 10587 and 10465, which accept a PROXY header from anyone who reaches the Service: set proxyProtocol.firewall to true, or restrict those ports with a NetworkPolicy and set proxyProtocol.allowUnprotectedPorts to true" .Values.service.type) }}
-{{- end }}
 ---
 kind: "Service"
 apiVersion: "v1"
