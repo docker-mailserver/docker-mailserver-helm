@@ -3,6 +3,32 @@ entries:
   docker-mailserver:
   - annotations:
       artifacthub.io/changes: |
+        - Ship docker-mailserver 18.1.1
+    apiVersion: v2
+    appVersion: 18.1.1
+    created: "2026-12-26T22:38:00.213097837Z"
+    description: A fullstack but simple mailserver (smtp, imap, antispam, antivirus,
+      ssl...) using Docker.
+    digest: ad3ad173feaa4961467b03d49db36917545b8a13f56e28a325a856066582379f
+    home: https://github.com/docker-mailserver/docker-mailserver-helm
+    icon: https://avatars.githubusercontent.com/u/76868633?s=400&v=4
+    keywords:
+    - mailserver
+    - postfix
+    - dovecot
+    - amavis
+    - imap
+    maintainers:
+    - email: davidy@funkypenguin.co.nz
+      name: funkypenguin
+    name: docker-mailserver
+    sources:
+    - https://github.com/docker-mailserver/docker-mailserver-helm
+    urls:
+    - https://github.com/docker-mailserver/docker-mailserver-helm/releases/download/docker-mailserver-8.0.1/docker-mailserver-8.0.1.tgz
+    version: 8.0.1
+  - annotations:
+      artifacthub.io/changes: |
         - Breaking : Upgrade to docker-mailserver 18, which has many breaking changes of its own
         - Breaking : Rename PERMIT_DOCKER to DMS_TRUSTED_NETWORKS and TLS_LEVEL to DMS_TLS_LEVEL, and drop NETWORK_INTERFACE
         - Breaking : Take the PROXY protocol ports from docker-mailserver instead of generating dovecot.cf and user-patches.sh
@@ -1842,4 +1868,4 @@ entries:
     urls:
     - https://github.com/funkypenguin/helm-docker-mailserver/releases/download/docker-mailserver-0.2.2-dev1/docker-mailserver-0.2.2-dev1.tgz
     version: 0.2.2-dev1
-generated: "2026-12-24T22:10:05.451329788Z"
+generated: "2026-12-26T22:38:00.213423168Z"
