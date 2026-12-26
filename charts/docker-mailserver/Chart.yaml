@@ -1,8 +1,8 @@
 apiVersion: v2
-appVersion: "18.0.1"
+appVersion: "18.1.0"
 description: A fullstack but simple mailserver (smtp, imap, antispam, antivirus, ssl...) using Docker.
 name: docker-mailserver
-version: 8.0.0
+version: 8.0.1
 sources:
 - https://github.com/docker-mailserver/docker-mailserver-helm
 maintainers:
@@ -19,14 +19,6 @@ icon: https://avatars.githubusercontent.com/u/76868633?s=400&v=4
 
 annotations:
   artifacthub.io/changes: |
-    - Breaking : Upgrade to docker-mailserver 18, which has many breaking changes of its own
-    - Breaking : Rename PERMIT_DOCKER to DMS_TRUSTED_NETWORKS and TLS_LEVEL to DMS_TLS_LEVEL, and drop NETWORK_INTERFACE
-    - Breaking : Take the PROXY protocol ports from docker-mailserver instead of generating dovecot.cf and user-patches.sh
-    - Breaking : Make proxyProtocol.enabled opt-in, so the Postfix PROXY ports are not published by default
-    - Breaking : Let ENABLE_RSPAMD_VALKEY follow ENABLE_RSPAMD, so the legacy anti-spam stack starts again
-    - Breaking : Leave ENABLE_QUOTAS empty, so LDAP installations do not get quotas without asking
-    - Add ENABLE_SHARED_MAILBOXES and RSPAMD_DMARC_REPORTS, both off
-    - Fix the ManageSieve PROXY protocol port, which never spoke the protocol
-    - Ship docker-mailserver 18.0.1, which fixes GHSA-76rr-9x6c-23x6
+    - Ship docker-mailserver 18.1.0
 
 dependencies: []
